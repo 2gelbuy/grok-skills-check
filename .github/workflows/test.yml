@@ -18,3 +18,7 @@ jobs:
         shell: bash
         run: |
           if ./check.sh tests/bad; then echo "expected a failure"; exit 1; fi
+      - name: Duplicate names fail
+        shell: bash
+        run: |
+          if ./check.sh tests/dup; then echo "expected a failure"; exit 1; fi
