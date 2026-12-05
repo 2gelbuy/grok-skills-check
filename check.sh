@@ -41,33 +41,63 @@ def frontmatter(text):
             keys[k.group(1)] = k.group(2).strip()
     return keys
 
-files = [f for f in sorted(repo.rglob("SKILL.md")) if ".git" not in f.parts]
+SKIP_DIRS = {"template", "templates", "test", "tests", "fixtures", "example", "examples"}
+files, extra = [], []
+for f in sorted(repo.rglob("SKILL.md")):
+    parts = f.relative_to(repo).parts[:-1]
+    if ".git" in parts:
+        continue
+    # Copies for other agents (.cursor/, .agents/, ...) and templates count only if Grok picks them up.
+    if any(p.startswith(".") or p.lower() in SKIP_DIRS for p in parts):
+        extra.append(f)
+    else:
+        files.append(f)
+
+def discovered(rel):
+    return next((s for p, s in by_path.items() if p.endswith("/" + rel)), None)
+
+files += [f for f in extra if discovered(str(f.relative_to(repo)))]
+skipped = len(extra) - sum(1 for f in extra if f in files)
 if not files:
-    print("FAIL    no SKILL.md files found"); sys.exit(1)
-bad = 0
-names = {}
+    print("FAIL    no SKILL.md outside hidden, template and test folders"); sys.exit(1)
+if skipped:
+    print(f"skip    {skipped} SKILL.md in hidden, template or test folders")
+
+# One skill can ship as several copies (one per agent); judge it once, by name.
+groups = {}
 for f in files:
     rel = str(f.relative_to(repo))
-    hit = next((s for p, s in by_path.items() if p.endswith("/" + rel)), None)
-    fm = frontmatter(f.read_text(encoding="utf-8"))
+    fm = frontmatter(f.read_text(encoding="utf-8", errors="replace"))
+    name = (fm or {}).get("name", "").strip("'\"") or f.parent.name
+    groups.setdefault(name, []).append((rel, fm))
+
+bad = 0
+names = {}
+for name, copies in sorted(groups.items()):
+    found = [(rel, fm, hit) for rel, fm in copies for hit in [discovered(rel)] if hit is not None]
+    rel = copies[0][0] if not found else found[0][0]
     problem = None
-    if hit is not None:
-        names.setdefault(hit["name"], []).append(rel)
-    if hit is None:
+    if not found:
         problem = "not discovered by Grok Build (check the frontmatter YAML)"
-    elif fm is None:
-        problem = f"no frontmatter: Grok uses body text as the description: {hit['description'][:70]!r}"
-    elif not fm.get("description"):
-        problem = f"no description: Grok uses body text instead: {hit['description'][:70]!r}"
+    else:
+        rel, fm, hit = found[0]
+        for r, _, h in found:
+            names.setdefault(h["name"], []).append(r)
+        if fm is None:
+            problem = f"no frontmatter: Grok uses body text as the description: {hit['description'][:70]!r}"
+        elif not fm.get("description"):
+            problem = f"no description: Grok uses body text instead: {hit['description'][:70]!r}"
     if problem:
         bad += 1
         print(f"FAIL    {rel}: {problem}")
     else:
-        print(f"ok      {rel} -> {hit['name']}")
+        print(f"ok      {rel} -> {found[0][2]['name']}")
+dups = 0
 for name, rels in sorted(names.items()):
     if len(rels) > 1:
-        bad += len(rels)
+        dups += 1
         print(f"FAIL    {name}: same skill name in {', '.join(rels)}; Grok loads both and /{name} is ambiguous")
-print(f"{max(len(files) - bad, 0)}/{len(files)} skills discovered with their own description by grok {inspect.get('grokVersion', '?')}")
-sys.exit(1 if bad else 0)
+total = len(groups)
+print(f"{max(total - bad - dups, 0)}/{total} skills discovered with their own description by grok {inspect.get('grokVersion', '?')}")
+sys.exit(1 if bad or dups else 0)
 PY

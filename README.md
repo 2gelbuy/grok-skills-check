@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: 2gelbuy/grok-skills-check@v1.1.1
+      - uses: 2gelbuy/grok-skills-check@v1.2.0
         # with:
         #   path: .            # folder to check
         #   grok-version: ""   # pin a Grok CLI version, empty for latest stable
@@ -47,6 +47,7 @@ Exit code 0 means every skill was found with its own description. Exit code 1 me
 
 - Every `SKILL.md` in the repo shows up in `grok inspect` after `grok plugin install <repo> --trust`.
 - Each one has YAML frontmatter with a `description`, so Grok does not fall back to the body text.
+- Copies of a skill for other agents (`.cursor/`, `.agents/`, ...) and `template`, `test` or `example` folders are skipped unless Grok picks them up, and each skill is counted once by name.
 - No two skills share a name. Grok loads both without a warning, and `/<name>` then points at whichever it picks.
 - If the repo has a `.claude-plugin/` or `.grok-plugin/` manifest, `grok plugin validate` passes.
 
