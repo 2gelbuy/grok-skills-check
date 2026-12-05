@@ -48,7 +48,6 @@ Exit code 0 means every skill was found with its own description. Exit code 1 me
 - Every `SKILL.md` in the repo shows up in `grok inspect` after `grok plugin install <repo> --trust`.
 - Each one has YAML frontmatter with a `description`, so Grok does not fall back to the body text.
 - No two skills share a name. Grok loads both without a warning, and `/<name>` then points at whichever it picks.
-- No two skills share a `name`.
 - If the repo has a `.claude-plugin/` or `.grok-plugin/` manifest, `grok plugin validate` passes.
 
 Works with Claude Code style plugin repos (`.claude-plugin/marketplace.json`) and with plain `skills/<name>/SKILL.md` repos.
