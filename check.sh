@@ -45,11 +45,14 @@ files = [f for f in sorted(repo.rglob("SKILL.md")) if ".git" not in f.parts]
 if not files:
     print("FAIL    no SKILL.md files found"); sys.exit(1)
 bad = 0
+names = {}
 for f in files:
     rel = str(f.relative_to(repo))
     hit = next((s for p, s in by_path.items() if p.endswith("/" + rel)), None)
     fm = frontmatter(f.read_text(encoding="utf-8"))
     problem = None
+    if hit is not None:
+        names.setdefault(hit["name"], []).append(rel)
     if hit is None:
         problem = "not discovered by Grok Build (check the frontmatter YAML)"
     elif fm is None:
@@ -61,6 +64,10 @@ for f in files:
         print(f"FAIL    {rel}: {problem}")
     else:
         print(f"ok      {rel} -> {hit['name']}")
-print(f"{len(files) - bad}/{len(files)} skills discovered with their own description by grok {inspect.get('grokVersion', '?')}")
+for name, rels in sorted(names.items()):
+    if len(rels) > 1:
+        bad += len(rels)
+        print(f"FAIL    {name}: same skill name in {', '.join(rels)}; Grok loads both and /{name} is ambiguous")
+print(f"{max(len(files) - bad, 0)}/{len(files)} skills discovered with their own description by grok {inspect.get('grokVersion', '?')}")
 sys.exit(1 if bad else 0)
 PY

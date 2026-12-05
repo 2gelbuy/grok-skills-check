@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: 2gelbuy/grok-skills-check@v1
+      - uses: 2gelbuy/grok-skills-check@v1.1.0
         # with:
         #   path: .            # folder to check
         #   grok-version: ""   # pin a Grok CLI version, empty for latest stable
