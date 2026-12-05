@@ -1,0 +1,19 @@
+name: test
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Good repo passes
+        uses: ./
+        with:
+          path: tests/good
+      - name: Bad repo fails
+        shell: bash
+        run: |
+          if ./check.sh tests/bad; then echo "expected a failure"; exit 1; fi
